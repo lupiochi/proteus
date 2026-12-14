@@ -31,7 +31,7 @@ structural information is added).
 - Monotone ordering of five protein classes spanning the full conformational
   spectrum: *de novo* designed < natural single-domain < monostate <
   fold-switching < DIBS folding-upon-binding
-- AUROC = 0.770 [0.719–0.817] on a 386-protein fold-switch benchmark
+- AUROC = 0.770 [0.719–0.817] on a 387-protein fold-switch benchmark
   (zero-shot; ESM-2 3B and SaProt 1.3B ≈ 0.50)
 - Open/closed crystal-pair discrimination: OC23 AUROC = 0.808 and OC85
   AUROC = 0.902 against monostate controls (0.776 / 0.872 against
@@ -39,8 +39,6 @@ structural information is added).
 - Within-protein correlation with MD-derived RMSF across 1,290 ATLAS
   proteins: median ρ = 0.396; partial ρ = 0.210 after jointly controlling
   for pLDDT and AIUPred disorder
-- Identification of proteins harbouring buried phosphorylation sites:
-  AUROC = 0.930 vs monostate, 0.914 vs MD-validated rigid (n = 492)
 - Proteome-wide application to *Escherichia coli* K-12 (UP000000625):
   3,549 ordered proteins ranked by conformational plasticity
 
