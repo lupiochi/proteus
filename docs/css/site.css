@@ -103,7 +103,7 @@ img { max-width: 100%; }
   max-width: 960px; margin: 0 auto 30px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
   border: 1px solid var(--line); overflow: hidden; line-height: 0;
 }
-.hero-anim img { width: 100%; height: auto; }
+.hero-anim img, .hero-anim video { width: 100%; height: auto; display: block; }
 .hero h1 { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; margin: 0 0 14px; font-weight: 750; }
 .authors { font-size: 19px; margin: 0 0 6px; }
 .authors sup, .affil sup { font-size: .62em; }
