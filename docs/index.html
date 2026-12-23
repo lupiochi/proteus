@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTEUS: protein conformational plasticity from a flow-matching trajectory</title>
+<meta name="description" content="PROTEUS is a zero-shot score of protein conformational plasticity, read from the latent trajectory of a flow-matching structure predictor.">
+<link rel="stylesheet" href="css/site.css">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("proteus-theme"); } catch (e) {}
+    if (!t && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) t = "dark";
+    if (t) document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">PROTEUS</a>
+    <div class="nav-links" id="navLinks">
+      <a href="#overview">Overview</a>
+      <a href="#how">How it works</a>
+      <a href="#explore">Explore a protein</a>
+      <a href="#continuum">Continuum</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#proteome">Proteome</a>
+      <a href="#scope">Scope</a>
+      <a href="#cite">Cite</a>
+    </div>
+    <div class="nav-tools">
+      <a class="icon-btn" href="https://github.com/lupiochi/proteus" aria-label="Code on GitHub" title="Code on GitHub">
+        <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button class="ghost" id="themeBtn" type="button">Dark mode</button>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="wordmark">PROTEUS</p>
+    <p class="acronym"><b>PRO</b>tein <b>T</b>raj<b>E</b>ctory <b>U</b>ncertainty <b>S</b>core</p>
+    <div class="hero-anim">
+      <img src="assets/proteus_overview.gif" width="960" height="400"
+           alt="Animation: a flow-matching trajectory turns noise into a protein structure, the embedding displacement is measured along the chain, and one score per protein orders protein classes from rigid to disordered.">
+    </div>
+    <h1>Unraveling protein conformational plasticity with PROTEUS</h1>
+    <p class="authors">Luiz Felipe Piochi, Yasaman Karami<sup>*</sup>, Hamed Khakzad<sup>*</sup></p>
+    <p class="affil">Université de Lorraine, Inria, F-54000 Nancy, France &nbsp;·&nbsp; <sup>*</sup>corresponding authors</p>
+    <div class="buttons">
+      <a class="btn" href="https://www.biorxiv.org/content/10.64898/2026.04.27.721098v1">Preprint</a>
+      <a class="btn" href="https://github.com/lupiochi/proteus">Code</a>
+      <a class="btn" href="https://colab.research.google.com/github/lupiochi/PROTEUS/blob/main/colab/PROTEUS_Colab.ipynb">Colab</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ── Overview ─────────────────────────────────────────────────────── -->
+<section id="overview">
+  <div class="wrap">
+    <div class="card tldr">
+      <b>In one paragraph.</b> A flow-matching structure predictor turns noise into a structure step by step. PROTEUS compares
+      what the model represents for each residue <span class="hl">before it has seen any coordinates</span> with what it
+      represents <span class="hl">once the structure has converged</span>, and summarises the size of that shift as one score per protein.
+      Without any training on dynamics data, the score orders protein classes from rigid designed scaffolds to disordered proteins,
+      detects fold-switching and open/closed proteins, and tracks residue-level mobility in molecular dynamics.
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><div class="big num">0.77</div><div class="lab">AUROC, fold-switch detection</div><div class="sub">189 fold-switching vs 198 monostate, zero-shot</div></div>
+      <div class="tile"><div class="big num">0.81 <small>/</small> 0.90</div><div class="lab">AUROC, open/closed proteins</div><div class="sub">OC23 and OC85 vs monostate controls</div></div>
+      <div class="tile"><div class="big num">0.40</div><div class="lab">median within-protein ρ with MD RMSF</div><div class="sub">1,290 ATLAS proteins, positive in 96.7%</div></div>
+      <div class="tile"><div class="big num">4,188</div><div class="lab"><i>E. coli</i> proteins scored</div><div class="sub">3,549 ordered proteins ranked</div></div>
+    </div>
+
+    <div class="jump">
+      <a href="#explore">Explore a protein</a>
+      <a href="#continuum">Rigid to disordered</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#proteome"><i>E. coli</i> proteome</a>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3 class="tint">What it is</h3>
+        <ul>
+          <li><b>Zero-shot.</b> No dynamics labels, no fine-tuning: the score is read from SimpleFold as released.</li>
+          <li><b>One number per protein</b>, plus a per-residue profile that gives a coarse indication of local mobility.</li>
+          <li><b>Sequence in, score out.</b> No MSA, no template and no MD simulation are needed.</li>
+          <li><b>Not accessible to static language models.</b> ESM-2 and SaProt embeddings score fold-switching proteins at chance.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="tint">What it shows</h3>
+        <ul>
+          <li><b>A plasticity continuum.</b> Five independent protein classes are ordered from <i>de novo</i> designs to IDPs that fold upon binding.</li>
+          <li><b>Fold-switch and open/closed detection</b>, complementing AlphaFold confidence.</li>
+          <li><b>Agreement with MD, B-factors and NMR ensembles</b> at the residue level, retained after controlling for pLDDT and disorder.</li>
+          <li><b>Proteome-scale hypotheses.</b> In <i>E. coli</i>, high scores concentrate in adhesins, secretion systems, the divisome and LPS transport.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── How it works ─────────────────────────────────────────────────── -->
+<section id="how" class="band">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>How it works</h2>
+    <p class="lead">PROTEUS reads two snapshots of the same network along its own denoising trajectory and measures how far each residue moves between them.</p>
+    <div class="grid3">
+      <div class="card step"><span class="n">1</span><h3>Sequence-only snapshot</h3>
+        <p>The residue embeddings are extracted with the coordinate input removed, so they reflect what the sequence alone commits the model to.</p></div>
+      <div class="card step"><span class="n">2</span><h3>Structure-converged snapshot</h3>
+        <p>The full sampling trajectory is run <i>K</i> = 10 times and the residue embeddings at the structural end are averaged.</p></div>
+      <div class="card step"><span class="n">3</span><h3>Displacement</h3>
+        <p>The Euclidean distance between the two snapshots is computed for every residue, and the profile is summarised as one score per protein.</p></div>
+    </div>
+    <div class="card eq">
+      <math display="block" xmlns="http://www.w3.org/1998/Math/MathML">
+        <mrow>
+          <mtext>PROTEUS score</mtext><mo>=</mo>
+          <munder><mi mathvariant="normal">max</mi><mrow><mi>i</mi><mo>∈</mo><mo>{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mi>L</mi><mo>}</mo></mrow></munder>
+          <msub>
+            <mrow><mo>‖</mo>
+              <msubsup><mover><mi mathvariant="bold">e</mi><mo>¯</mo></mover><mi>i</mi><mtext>struct</mtext></msubsup>
+              <mo>−</mo>
+              <msubsup><mi mathvariant="bold">e</mi><mi>i</mi><mtext>seq</mtext></msubsup>
+            <mo>‖</mo></mrow>
+            <mn>2</mn>
+          </msub>
+        </mrow>
+      </math>
+      <span class="cap">All distributional summaries of the profile, from the mean to the 95th percentile, reach AUROCs within 0.08 of the maximum
+        on the fold-switch benchmark (Supplementary Figure S2), so the result does not hinge on one aggregator.</span>
+    </div>
+
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h3>Run it</h3>
+        <p class="muted" style="font-size:14.5px">The quickest route is the <a href="https://colab.research.google.com/github/lupiochi/PROTEUS/blob/main/colab/PROTEUS_Colab.ipynb">Colab notebook</a>. Locally, extraction needs SimpleFold and a GPU; scoring runs on CPU.</p>
+<pre><code>git clone https://github.com/lupiochi/PROTEUS.git
+cd PROTEUS
+pip install -e .</code></pre>
+<pre><code>python scripts/extract_embeddings.py \
+    --fasta_path my_proteins.fasta \
+    --output_dir simplefold_embeddings/ \
+    --simplefold_model simplefold_360M \
+    --n_conformations 10 --num_steps 25 --tau 0.3</code></pre>
+<pre><code>python scripts/score_proteins.py \
+    --embeddings_dir simplefold_embeddings/embeddings/ \
+    --output scores.csv</code></pre>
+      </div>
+      <div class="card">
+        <h3>Use it from Python</h3>
+        <p class="muted" style="font-size:14.5px">The scoring functions take plain NumPy arrays, so they work with any flow-matching predictor that exposes per-residue trunk embeddings.</p>
+<pre><code>from proteus import compute_all_features
+from proteus.io import load_embeddings
+
+emb = load_embeddings("simplefold_embeddings/embeddings/P12345.npz")
+features = compute_all_features(emb.seq_emb, emb.struct_embs)
+print(features["l2_delta_max"])</code></pre>
+        <p class="muted" style="font-size:14.5px">Only the extraction step is specific to SimpleFold. Installation details are in the <a href="https://github.com/lupiochi/proteus#installation">README</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Explore a protein ────────────────────────────────────────────── -->
+<section id="explore">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>Explore a protein</h2>
+    <p class="lead">For 1,290 proteins of the ATLAS database, the per-residue PROTEUS profile was compared with the fluctuations measured in molecular dynamics.
+      Pick a protein, including a typical and a poor case, and hover over the profiles.</p>
+
+    <div class="card widget">
+      <div class="widget-head">
+        <div class="tabs" id="exTabs" role="tablist" aria-label="Example proteins"></div>
+      </div>
+      <div class="explorer">
+        <div>
+          <div class="viewer-box">
+            <div class="viewer-tools">
+              <div class="seg" id="colourSeg" role="group" aria-label="Colour the structure by">
+                <button type="button" data-v="proteus" aria-pressed="true">PROTEUS</button>
+                <button type="button" data-v="rmsf" aria-pressed="false">MD RMSF</button>
+              </div>
+            </div>
+            <div id="viewer" aria-label="Three-dimensional structure viewer"></div>
+            <div class="viewer-hint">drag to rotate · scroll to zoom</div>
+            <div class="rampbar"><span>low</span><div class="bar"></div><span>high</span><span id="rampWhat" style="margin-left:6px"></span></div>
+          </div>
+          <p class="caption" id="exWhy"></p>
+        </div>
+        <div>
+          <div class="widget-head" style="margin-bottom:4px">
+            <span class="rhoBadge">within-protein Spearman ρ = <b id="exRho"></b></span>
+            <span class="grow"></span>
+            <span class="muted" id="exHover" style="font-size:13.5px"></span>
+          </div>
+          <div class="chart" id="chProf"></div>
+          <div class="chart" id="chRmsf"></div>
+          <p class="caption">Top: PROTEUS per-residue displacement (embedding units). Bottom: mean RMSF over three 100 ns trajectories (Å).
+            The two panels share the residue axis; each keeps its own scale. Grey bars mark helices (dark) and strands (light).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card widget" style="margin-top:18px">
+      <div class="widget-head">
+        <h3 style="margin:0">Where this protein sits among all 1,290</h3>
+        <span class="grow"></span>
+        <div class="kv"><span>median ρ <b>0.396</b></span><span>positive in <b>96.7%</b></span><span>after controlling for pLDDT and disorder <b>0.210</b></span></div>
+      </div>
+      <div class="chart" id="chHist"></div>
+      <p class="note">The profile is a <b>coarse indication of local mobility</b>, not a map of the motion. It does not identify hinge residues,
+        it underestimates the mobility of chain termini, and elastic network models agree better with these short MD runs (median ρ = 0.82 against 0.40).
+        PROTEUS identifies which proteins are plastic more reliably than where in the protein the change occurs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Continuum ────────────────────────────────────────────────────── -->
+<section id="continuum" class="band">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>From rigid scaffolds to disordered proteins</h2>
+    <p class="lead">If the score reflects conformational plasticity, it should order protein classes whose flexibility is established independently. It does, across five classes and 1,097 proteins.</p>
+    <div class="card widget">
+      <div class="widget-head">
+        <div class="legend" id="contLegend"></div>
+        <span class="grow"></span>
+        <span class="muted" style="font-size:13.5px">each dot is one protein · hover for its name</span>
+      </div>
+      <div class="chart" id="chCont"></div>
+      <p class="caption"><b>Figure 2A, interactive.</b> PROTEUS score divided by the mean residue displacement of the same protein. Boxes show the median and interquartile range.
+        <i>De novo</i> designed proteins are well folded by construction, so their low score reflects the absence of alternative states and not disorder.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Benchmarks ───────────────────────────────────────────────────── -->
+<section id="benchmarks">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>Benchmarks</h2>
+    <p class="lead">The same score, with no retraining, separates proteins known to adopt more than one conformation from single-state controls.</p>
+
+    <div class="card widget">
+      <div class="widget-head">
+        <div class="tabs" id="bmTabs" role="tablist" aria-label="Benchmark"></div>
+        <span class="grow"></span>
+        <label class="check"><input type="checkbox" id="lenToggle"> show the length-only baseline</label>
+      </div>
+      <div class="grid2" style="gap:22px">
+        <div>
+          <div class="chart" id="chRoc"></div>
+        </div>
+        <div>
+          <div class="chart" id="chDist"></div>
+        </div>
+      </div>
+      <div class="kv" id="bmStats" style="margin-top:10px"></div>
+      <p class="note" id="bmNote"></p>
+    </div>
+
+    <div class="card widget" style="margin-top:18px">
+      <div class="widget-head">
+        <h3 style="margin:0">Fold-switch detection against other predictors</h3>
+      </div>
+      <div class="chart" id="chBase"></div>
+      <p class="caption"><b>Figure 2E, interactive.</b> AUROC for separating fold-switching from monostate proteins. AlphaFold pLDDT is comparable to PROTEUS on the subset
+        with matched AlphaFold models (0.75 against 0.74, <i>p</i> = 0.78), but the two capture different signals: pLDDT tracks prediction accuracy (ρ = 0.73), PROTEUS is largely independent of it (ρ = −0.24),
+        and at 90% specificity PROTEUS recovers 40% of fold-switching proteins against 18% for pLDDT.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Proteome ─────────────────────────────────────────────────────── -->
+<section id="proteome" class="band">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>The <i>E. coli</i> K-12 proteome</h2>
+    <p class="lead">All 4,188 scored proteins are shown. Search for a gene or a protein family to see where it falls; click a point to open its UniProt entry.</p>
+
+    <div class="card widget">
+      <div class="search">
+        <input type="search" id="ecoQ" placeholder="Search gene or protein name, e.g. fts, lpt, fimbrial" aria-label="Search gene or protein name">
+        <button class="chip" type="button" data-q="fts">divisome (fts)</button>
+        <button class="chip" type="button" data-q="lpt|lol">LPS / OM transport (lpt, lol)</button>
+        <button class="chip" type="button" data-q="fimbrial">fimbrial</button>
+        <button class="chip" type="button" data-q="ribosomal subunit protein">ribosomal</button>
+        <button class="chip" type="button" data-q="">clear</button>
+      </div>
+      <div class="widget-head" style="margin:12px 0 0">
+        <div class="seg" id="ecoY" role="group" aria-label="Vertical axis">
+          <button type="button" data-v="norm" aria-pressed="true">score / mean</button>
+          <button type="button" data-v="raw" aria-pressed="false">raw score</button>
+        </div>
+        <label class="check"><input type="checkbox" id="ecoOrd"> ordered proteins only (3,549)</label>
+        <span class="grow"></span>
+        <span class="matchline" id="ecoMatch" style="margin:0"></span>
+      </div>
+      <div class="proteome">
+        <div><div class="legend" id="ecoLegend" style="margin-bottom:6px"></div><div class="chart" id="chEco"></div></div>
+        <div>
+          <div class="tablebox">
+            <table class="data" id="ecoTable">
+              <thead><tr><th class="r">Rank</th><th>Gene / protein</th><th class="r">Length</th><th class="r">Score</th><th class="r">/ mean</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="caption">Proteins predicted to be disordered (AIUPred) were set aside before ranking, leaving 3,549 ordered proteins; they are drawn as open circles. The raw score increases with length, which is why the
+        view normalised by the mean displacement is the default. Fimbrial adhesins and secretion-system components carry the highest median scores and ribosomal proteins are the most depleted among high scorers.
+        FtsQ, FtsL, FtsB, FtsI, FtsH, MreC and ZipA of the divisome, and LptA, LolA, LolB, LptE and LptD of the LPS/outer-membrane transport system, all lie above the proteome median (Figure 5).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Scope ────────────────────────────────────────────────────────── -->
+<section id="scope">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>Scope and caveats</h2>
+    <p class="lead">What the score can and cannot be used for, as reported in the paper.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3 class="tint">Use it for</h3>
+        <ul>
+          <li><b>Ranking proteins</b> by conformational plasticity from sequence, at proteome scale.</li>
+          <li><b>Flagging candidates</b> with alternative states where AlphaFold is confident: on the open/closed sets PROTEUS reaches 0.805 and 0.900 against 0.580 and 0.685 for mean pLDDT.</li>
+          <li><b>A second read-out next to pLDDT.</b> The two are complementary and PROTEUS keeps an independent contribution once pLDDT is controlled for.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="tint">Keep in mind</h3>
+        <ul>
+          <li><b>The score increases with length.</b> Length alone reaches 0.69 on the fold-switch benchmark; matched for length, PROTEUS stays at 0.69 against 0.49.</li>
+          <li><b>On the open/closed sets length alone is more discriminative</b>, so those results are supporting evidence.</li>
+          <li><b>The per-residue profile is coarse.</b> It reflects mobile regions, does not identify hinges, and elastic network models describe local MD fluctuations better.</li>
+          <li><b>One backbone model.</b> All results use SimpleFold 360M; the fold-switch benchmark also served to select the score.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── Cite ─────────────────────────────────────────────────────────── -->
+<section id="cite" class="band">
+  <div class="wrap">
+    <div class="rule"></div>
+    <h2>Cite</h2>
+    <div class="card">
+<pre><code>@article{piochi2026proteus,
+  title   = {Unraveling protein conformational plasticity with PROTEUS},
+  author  = {Piochi, Luiz Felipe and Karami, Yasaman and Khakzad, Hamed},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.04.27.721098},
+  url     = {https://www.biorxiv.org/content/10.64898/2026.04.27.721098v1}
+}</code></pre>
+      <p class="muted" style="font-size:14.5px">Code and scores: <a href="https://github.com/lupiochi/proteus">github.com/lupiochi/proteus</a> (MIT). PROTEUS builds on
+        <a href="https://github.com/apple/ml-simplefold">SimpleFold</a>; benchmark data come from the fold-switch set of Subramanian et al., OC23/OC85, ATLAS, DIBS and the Tsuboyama stability dataset, as cited in the paper.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Université de Lorraine · Inria · Nancy &nbsp;·&nbsp; Structure viewer: 3Dmol.js (BSD-3-Clause) &nbsp;·&nbsp; All numbers on this page are those of the paper.</div>
+</footer>
+
+<div class="tip" id="tip" role="status"></div>
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<script src="data/proteus_data.js"></script>
+<script src="vendor/3Dmol-min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

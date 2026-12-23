@@ -1,6 +1,6 @@
 # PROTEUS
 
-![PROTEUS Logo](logo_PROTEUS.png)
+![PROTEUS: a flow-matching trajectory turns noise into a structure; the per-residue embedding displacement is measured and one score per protein orders protein classes from rigid to disordered](docs/assets/proteus_overview.gif)
 
 **PRO**tein **T**raj**E**ctory **U**ncertainty **S**core — a zero-shot method
 for detecting protein conformational plasticity from the latent trajectory of a
